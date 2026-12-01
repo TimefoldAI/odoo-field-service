@@ -1,0 +1,32 @@
+name: timefold-odoo-fsm
+
+services:
+  # One command at a time:  docker compose run --rm fsm doctor
+  fsm:
+    build: .
+    env_file: [.env]
+    profiles: ["cli"]
+
+  # The receiver and a tunnel as two services:
+  #   docker compose --profile webhook up
+  # Set TIMEFOLD_WEBHOOK_TOKEN in .env first. The receiver does not start without it.
+  # Then point Odoo at the tunnel URL:  ./timefold-fsm button --url <URL>
+  # For a trial on a laptop, './timefold-fsm connect' does all of this in one command.
+  receiver:
+    build: .
+    env_file: [.env]
+    environment:
+      TIMEFOLD_WEBHOOK_HOST: 0.0.0.0
+    command: ["serve"]
+    expose: ["8080"]
+    profiles: ["webhook"]
+
+  # A Cloudflare quick tunnel gives the receiver a public HTTPS URL without an
+  # account. The URL is in the log of this container and changes at each start.
+  # Cloudflare provides quick tunnels for tests. For production, use a host
+  # with a stable URL. See docs/inside-odoo.md.
+  tunnel:
+    image: cloudflare/cloudflared:2026.11.0
+    command: ["tunnel", "--no-autoupdate", "--url", "http://receiver:8080"]
+    depends_on: [receiver]
+    profiles: ["webhook"]

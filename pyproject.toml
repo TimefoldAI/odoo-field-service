@@ -1,0 +1,36 @@
+[project]
+name = "timefold-odoo-fsm"
+version = "0.1.0"
+description = "Optimize Odoo Field Service routes with the Timefold Platform"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Timefold BV" }]
+dependencies = [
+    "requests>=2.31",
+    # Windows has no system time zone database.
+    "tzdata; sys_platform == 'win32'",
+]
+
+[project.urls]
+Homepage = "https://timefold.ai"
+Repository = "https://github.com/TimefoldAI/odoo-field-service"
+Documentation = "https://docs.timefold.ai/field-service-routing/latest/"
+
+[project.scripts]
+timefold-fsm = "timefold_odoo_fsm.cli:main"
+
+# uv installs this group into the project environment, so `uv run pytest` works.
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

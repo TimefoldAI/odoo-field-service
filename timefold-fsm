@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+#
+# Run the tool from a checkout, with uv or with Docker.
+#
+#   ./timefold-fsm doctor
+#   ./timefold-fsm connect
+#
+# The script uses the first of these that is available:
+#   1. uv
+#   2. an installed timefold-fsm on the PATH
+#   3. python3 with the package or its dependency installed
+#   4. Docker
+set -euo pipefail
+cd "$(dirname "$0")"
+
+# 1. uv creates and updates the environment itself.
+if command -v uv >/dev/null 2>&1; then
+  exec uv run --quiet timefold-fsm "$@"
+fi
+
+# 2. An installed timefold-fsm that is not this script.
+if command -v timefold-fsm >/dev/null 2>&1 \
+   && [ "$(command -v timefold-fsm)" != "$(pwd)/timefold-fsm" ]; then
+  exec timefold-fsm "$@"
+fi
+
+# 3. python3 with the package installed, or the source tree with requests installed.
+if python3 -c "import timefold_odoo_fsm" >/dev/null 2>&1; then
+  exec python3 -m timefold_odoo_fsm.cli "$@"
+fi
+if [ -d src/timefold_odoo_fsm ] && python3 -c "import requests" >/dev/null 2>&1; then
+  exec env PYTHONPATH=src python3 -m timefold_odoo_fsm.cli "$@"
+fi
+
+# 4. Docker. The "connect" command does not work in the container, because it
+#    cannot start the tunnel on the host. Use uv for "connect".
+if docker compose version >/dev/null 2>&1; then
+  exec docker compose run --rm fsm "$@"
+fi
+
+cat >&2 <<'MSG'
+Could not run the tool. Install one of these:
+
+  uv      curl -LsSf https://astral.sh/uv/install.sh | sh
+  Docker  https://docs.docker.com/get-docker/
+
+Then run this script again.
+MSG
+exit 1

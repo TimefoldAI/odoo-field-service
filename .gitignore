@@ -1,0 +1,14 @@
+# Credentials
+.env
+.env.*
+*.env
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+dist/
+build/
+.pytest_cache/

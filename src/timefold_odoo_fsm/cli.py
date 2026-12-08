@@ -36,6 +36,16 @@ def _connect(args, *, require_timefold: bool = False) -> tuple[Config, Odoo]:
     return config, Odoo(config.odoo)
 
 
+def _fields_missing(odoo: Odoo) -> bool:
+    """Report an error when the custom fields are not in Odoo."""
+    from .provision import missing_fields
+
+    if missing_fields(odoo):
+        console.error("The custom fields are missing. Run 'timefold-fsm provision' first.")
+        return True
+    return False
+
+
 # ----------------------------------------------------------------------
 # doctor
 # ----------------------------------------------------------------------
@@ -111,13 +121,11 @@ def cmd_provision(args) -> int:
 # seed
 # ----------------------------------------------------------------------
 def cmd_seed(args) -> int:
-    from .provision import missing_fields
     from .seed import SeedRefused, seed
     from .timeutil import tz
 
     config, odoo = _connect(args)
-    if missing_fields(odoo):
-        console.error("The custom fields are missing. Run 'timefold-fsm provision' first.")
+    if _fields_missing(odoo):
         return 2
 
     console.heading("Adding a demo field service operation")
@@ -376,9 +384,12 @@ def cmd_connect(args) -> int:
         except (ValueError, OSError):
             pass  # not possible outside the main thread
 
-    # Check the Odoo credentials before the tunnel opens.
+    # Check the Odoo credentials and the custom fields before the tunnel opens.
+    # The views and the proposal use the custom fields.
     console.heading("Checking Odoo")
     print(f"  logged in as {odoo.user_name()} at {config.odoo.url}")
+    if _fields_missing(odoo):
+        return 2
 
     # Open the port first. If it is in use, the command stops before it
     # changes the URL in Odoo.
@@ -432,6 +443,10 @@ def cmd_views(args) -> int:
         print(f"  {result['views']} view extension(s), {result['actions']} action(s), "
               f"{result['menus']} menu item(s).")
         return 0
+
+    # The views show the custom fields.
+    if _fields_missing(odoo):
+        return 2
 
     result = install(odoo)
     console.heading("Installed in Odoo")

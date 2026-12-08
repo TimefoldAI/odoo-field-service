@@ -7,8 +7,8 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from timefold_odoo_fsm import provision, views
-from timefold_odoo_fsm.config import OdooConfig
+from timefold_odoo_fsm import cli, provision, views
+from timefold_odoo_fsm.config import Config, OdooConfig, TimefoldConfig
 from timefold_odoo_fsm.odoo import Odoo, OdooError, _clean_fault
 from timefold_odoo_fsm.schema import ALL_FIELDS
 
@@ -301,3 +301,51 @@ def test_provision_adds_a_missing_selection_value_to_an_existing_field():
 
     assert provision.provision(odoo) == ["x_timefold_status = accepted"]
     assert provision.missing_selection_values(odoo) == []
+
+
+# ----------------------------------------------------------------------
+# Commands that need the custom fields
+# ----------------------------------------------------------------------
+def _use(monkeypatch, odoo, config=None):
+    """Make the commands use the fake Odoo."""
+    monkeypatch.setattr(cli, "_connect", lambda args, **_: (config, odoo))
+
+
+def test_views_command_stops_when_the_custom_fields_are_missing(monkeypatch, capsys):
+    odoo = MemoryOdoo()
+    _use(monkeypatch, odoo)
+
+    assert cli.cmd_views(SimpleNamespace(remove=False)) == 2
+    assert "timefold-fsm provision" in capsys.readouterr().err
+    assert odoo.names("ir.actions.server") == []
+    assert odoo.names("ir.ui.menu") == ["Planning"]
+
+
+def test_views_command_installs_when_the_custom_fields_exist(monkeypatch):
+    odoo = MemoryOdoo()
+    provision.provision(odoo)
+    _use(monkeypatch, odoo)
+
+    assert cli.cmd_views(SimpleNamespace(remove=False)) == 0
+    assert views.ACCEPT_ACTION_NAME in odoo.names("ir.actions.server")
+
+
+def test_connect_command_stops_before_the_tunnel_when_the_custom_fields_are_missing(
+        monkeypatch, capsys):
+    odoo = MemoryOdoo()
+    odoo.user_name = lambda: "Test user"
+    config = Config(
+        odoo=OdooConfig(url="https://example.odoo.com", db="example", username="u", password="p"),
+        timefold=TimefoldConfig(api_key="key"),
+        webhook_token="token",
+    )
+    _use(monkeypatch, odoo, config)
+    opened = []
+    monkeypatch.setattr(cli.signal, "signal", lambda *_: None)
+    monkeypatch.setattr("timefold_odoo_fsm.serve.bind", lambda config: opened.append("port"))
+    monkeypatch.setattr("timefold_odoo_fsm.tunnel.start", lambda port: opened.append("tunnel"))
+
+    assert cli.cmd_connect(SimpleNamespace(verbose=False, no_views=False)) == 2
+    assert "timefold-fsm provision" in capsys.readouterr().err
+    assert opened == []
+    assert odoo.names("ir.actions.server") == []

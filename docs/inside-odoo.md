@@ -3,8 +3,12 @@
 With this setup, planners send a day to Timefold and accept the proposal in the Planning app of Odoo.
 
 ```bash
+./timefold-fsm provision    # one time, if the x_timefold_* fields are not in Odoo
 ./timefold-fsm connect
 ```
+
+`connect` and `views` need the custom fields.
+They stop with the message `The custom fields are missing` when the fields are not in Odoo.
 
 `connect` opens a public tunnel, points Odoo at its URL, adds the proposal to the Planning views, and runs the receiver until you stop it.
 Odoo Studio is not necessary: the tool adds inherited views through the External API.

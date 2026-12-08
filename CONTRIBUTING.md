@@ -3,7 +3,7 @@
 Thank you for the interest. We are not accepting code contributions to this repository at this
 time.
 
-We close pull requests from outside the Timefold team without merging them.
+Only collaborators can open pull requests, so pull requests from forks are not possible.
 This is not about the quality of the work. This integration describes how Odoo Field Service
 data maps to the Timefold models, so we keep authorship of it with the team that builds those
 models.

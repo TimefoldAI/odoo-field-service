@@ -77,9 +77,11 @@ It stops when the database has employees or appointments that it did not add.
 ## Plan from inside Odoo
 
 ```bash
+./timefold-fsm provision    # one time, if the x_timefold_* fields are not in Odoo
 ./timefold-fsm connect
 ```
 
+`connect` needs the custom fields, and it stops when they are missing.
 `connect` does these steps:
 
 1. It opens a Cloudflare quick tunnel to get a public URL.

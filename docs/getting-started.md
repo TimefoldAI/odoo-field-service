@@ -128,6 +128,7 @@ The output lists them, and `--apply` gives them the status `unplanned` in Odoo.
 ./timefold-fsm connect
 ```
 
+`connect` needs the custom fields that `provision` adds in step 3.
 `connect` opens a public tunnel, adds the webhook action, the views, and the menu to Odoo, and runs the receiver until you press Ctrl-C.
 See [Plan from inside Odoo](inside-odoo.md).
 
